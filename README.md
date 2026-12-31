@@ -1,9 +1,17 @@
-# Server Panel · 介绍站
+# Server Panel 网站
 
-Server Panel 的独立介绍页（单文件 `index.html`，无外部资源、无构建）。
-独立部署，不在 `ikkjz/server-panel` 源码包内。
+Server Panel 的独立介绍网站，静态文件，独立部署（GitHub Pages），不在 `ikkjz/server-panel` 源码包内。
 
-- 在线：https://ikkjz.github.io/server-panel-site/
-- 面板源码：https://github.com/ikkjz/server-panel
+- 在线访问：https://ikkjz.github.io/server-panel-site/
+- 面板仓库：https://github.com/ikkjz/server-panel
 
-本地打开：直接双击 `index.html` 即可。
+## 目录
+
+- `index.html` — 单页首页
+- `assets/style.css` / `assets/app.js` — 样式与交互
+- `assets/dashboard.png` — 面板「系统概览」实机截图
+- `assets/favicon.svg` — 图标
+
+## 本地预览
+
+直接双击 `index.html`，或任意静态服务器均可。页面不依赖外部资源。

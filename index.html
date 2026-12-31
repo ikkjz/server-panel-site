@@ -3,674 +3,291 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Server Panel — 每一次改动，都能回滚的服务器管理面板</title>
-<meta name="description" content="Server Panel 是零第三方 Python 依赖的自研服务器管理面板：变更事务回滚、审批流、ACME 证书、Web 终端、Docker 管理、加密异地备份与看门狗自愈。">
-<meta property="og:title" content="Server Panel — 每一次改动，都能回滚">
-<meta property="og:description" content="零第三方 Python 依赖、可审计、可回滚的服务器管理面板。v1.4.0 · Apache-2.0">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Ctext x='32' y='44' font-family='Arial,Helvetica,sans-serif' font-size='32' font-weight='700' text-anchor='middle' fill='%23e6fffb'%3ESP%3C/text%3E%3C/svg%3E">
-<style>
-:root{
-  --bg:#071517; --bg-2:#0a1d20; --card:#0d2428; --card-2:#102c31;
-  --line:rgba(148,214,204,.16); --line-strong:rgba(148,214,204,.32);
-  --text:#e8f3f0; --muted:#93aba7; --dim:#6f8a86;
-  --teal:#2dd4bf; --teal-deep:#0f766e; --teal-soft:rgba(45,212,191,.12);
-  --amber:#f2b866; --red:#ff8578; --radius:16px;
-  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
-  --mono:ui-monospace,"Cascadia Mono","SF Mono",Consolas,"Liberation Mono",Menlo,monospace;
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:17px;line-height:1.7;-webkit-font-smoothing:antialiased}
-a{color:inherit}
-::selection{background:rgba(45,212,191,.32)}
-.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
-.skip{position:absolute;left:-999px;top:0}
-.skip:focus{left:16px;top:12px;z-index:99;background:var(--teal);color:#03201d;padding:8px 14px;border-radius:8px}
-
-/* ---------- nav ---------- */
-.nav{position:sticky;top:0;z-index:20;background:rgba(7,21,23,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-.nav-in{display:flex;align-items:center;gap:18px;height:64px}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;letter-spacing:.2px;font-size:17px}
-.mark{width:34px;height:34px;border-radius:9px;background:var(--teal-deep);color:#dffbf5;display:grid;place-items:center;font-family:var(--mono);font-weight:700;font-size:15px;letter-spacing:-.5px;border:1px solid rgba(45,212,191,.45)}
-.nav-links{display:flex;gap:4px;margin-left:auto}
-.nav-links a{text-decoration:none;color:var(--muted);padding:10px 12px;border-radius:8px;font-size:15px;min-height:44px;display:inline-flex;align-items:center}
-.nav-links a:hover,.nav-links a.active{color:var(--text);background:var(--teal-soft)}
-.nav-cta{display:inline-flex;align-items:center;gap:6px;text-decoration:none;border:1px solid var(--line-strong);border-radius:10px;padding:9px 14px;font-size:15px;min-height:44px;color:var(--text)}
-.nav-cta:hover{border-color:var(--teal);color:var(--teal)}
-@media (max-width:820px){.nav-links{display:none}.nav-cta{margin-left:auto}}
-
-/* ---------- hero ---------- */
-.hero{padding:76px 0 40px;position:relative;overflow:hidden}
-.hero::before{content:"";position:absolute;inset:-20% -10% auto -10%;height:520px;background:radial-gradient(60% 60% at 30% 20%,rgba(45,212,191,.15),transparent 70%);pointer-events:none}
-.hero-grid{display:grid;grid-template-columns:1.02fr .98fr;gap:52px;align-items:center;position:relative}
-.pill{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:13px;color:var(--teal);border:1px solid rgba(45,212,191,.35);background:rgba(45,212,191,.08);padding:5px 12px;border-radius:999px;letter-spacing:.2px}
-.pill i{width:7px;height:7px;border-radius:50%;background:var(--teal);display:inline-block}
-h1{font-size:clamp(30px,5.6vw,50px);line-height:1.16;margin:22px 0 18px;letter-spacing:-.02em;font-weight:800}
-h1 em{font-style:normal;color:var(--teal)}
-.lead{font-size:19px;color:#c3d6d2;margin:0 0 28px;max-width:34em}
-.btns{display:flex;flex-wrap:wrap;gap:12px}
-.btn{display:inline-flex;align-items:center;gap:8px;text-decoration:none;border-radius:12px;padding:13px 20px;font-size:16px;font-weight:600;min-height:48px;border:1px solid transparent;transition:transform .15s ease,border-color .15s,background .15s}
-.btn.primary{background:var(--teal);color:#04201d}
-.btn.primary:hover{background:#5fe3d0}
-.btn.ghost{border-color:var(--line-strong);color:var(--text)}
-.btn.ghost:hover{border-color:var(--teal);color:var(--teal)}
-.btn:active{transform:translateY(1px)}
-.facts{list-style:none;margin:26px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px 22px;color:var(--muted);font-size:14px}
-.facts li{display:flex;align-items:center;gap:7px}
-.facts li::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--teal);opacity:.8}
-@media (max-width:960px){.hero{padding-top:44px}.hero-grid{grid-template-columns:1fr;gap:34px}}
-
-/* ---------- transaction demo ---------- */
-.tx{background:linear-gradient(180deg,var(--card-2),var(--card));border:1px solid var(--line-strong);border-radius:20px;padding:18px 18px 16px;box-shadow:0 24px 60px rgba(0,0,0,.38)}
-.tx-head{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:12.5px;color:var(--muted);padding:0 4px 12px;border-bottom:1px solid var(--line)}
-.tx-head b{color:var(--text);font-weight:600;letter-spacing:.3px}
-.badge{margin-left:auto;font-family:var(--mono);font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line-strong);color:var(--muted);white-space:nowrap}
-.badge.rolled{border-color:rgba(255,133,120,.5);color:var(--red);background:rgba(255,133,120,.1)}
-.badge.ok{border-color:rgba(45,212,191,.5);color:var(--teal);background:var(--teal-soft)}
-.tx-sub{padding:14px 4px 6px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
-.tx-sub .k{font-family:var(--mono);font-size:12.5px;color:var(--teal);border:1px solid rgba(45,212,191,.3);border-radius:6px;padding:1px 7px}
-.tx-sub code{font-family:var(--mono);font-size:14px;color:#d7ebe7}
-.steps{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
-.step{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:14.5px}
-.step .no{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-family:var(--mono);font-size:13px;color:var(--dim);border:1px solid var(--line)}
-.step .t{display:flex;flex-direction:column;line-height:1.35}
-.step .t small{color:var(--dim);font-size:12.5px;font-family:var(--mono)}
-.step .s{font-family:var(--mono);font-size:12.5px;color:var(--dim);white-space:nowrap}
-.step[data-state="run"]{border-color:rgba(45,212,191,.45)}
-.step[data-state="run"] .no{border-color:var(--teal);color:var(--teal)}
-.step[data-state="done"] .s{color:var(--teal)}
-.step[data-state="done"] .s::before{content:"✓ "}
-.step[data-state="fail"]{border-color:rgba(255,133,120,.5);background:rgba(255,133,120,.07)}
-.step[data-state="fail"] .s{color:var(--red)}
-.step[data-state="fail"] .s::before{content:"✗ "}
-.step[data-state="undo"] .s{color:var(--amber)}
-.step[data-state="undo"] .s::before{content:"↺ "}
-.step[data-state="skip"]{opacity:.4}
-.tx-actions{display:flex;flex-wrap:wrap;gap:10px;padding:14px 4px 0}
-.tx-actions button{font:inherit;font-size:14.5px;cursor:pointer;border-radius:10px;padding:10px 14px;min-height:44px;border:1px solid var(--line-strong);background:transparent;color:var(--text)}
-.tx-actions button:hover{border-color:var(--teal);color:var(--teal)}
-.tx-actions button.warn{border-color:rgba(255,133,120,.45);color:#ffb3aa}
-.tx-actions button.warn:hover{border-color:var(--red);color:var(--red)}
-.tx-actions button:disabled{opacity:.45;cursor:default}
-.tx-note{padding:10px 4px 0;font-size:13px;color:var(--dim);margin:0}
-
-/* ---------- section chrome ---------- */
-section{position:relative}
-.sec{padding:84px 0 10px}
-.eyebrow{font-family:var(--mono);font-size:13px;letter-spacing:.14em;color:var(--teal);text-transform:uppercase;margin:0 0 12px}
-h2{font-size:clamp(28px,3.4vw,40px);line-height:1.2;margin:0 0 14px;letter-spacing:-.015em;font-weight:750}
-.sec-intro{color:var(--muted);max-width:44em;margin:0 0 34px;font-size:17px}
-
-/* ---------- stats ---------- */
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:34px 0 10px}
-.stat{border:1px solid var(--line);background:var(--bg-2);border-radius:14px;padding:18px 18px 16px}
-.stat b{display:block;font-family:var(--mono);font-size:34px;line-height:1.1;color:var(--teal);font-weight:700}
-.stat span{display:block;color:var(--muted);font-size:14px;margin-top:6px}
-@media (max-width:820px){.stats{grid-template-columns:repeat(2,1fr)}}
-
-/* ---------- features ---------- */
-.feats{display:grid;gap:18px;margin-top:10px}
-.feat{display:grid;grid-template-columns:1.1fr .9fr;gap:30px;align-items:center;border:1px solid var(--line);border-radius:18px;padding:28px 30px;background:linear-gradient(180deg,rgba(255,255,255,.02),transparent)}
-.feat:nth-child(even){grid-template-columns:.9fr 1.1fr}
-.feat:nth-child(even) .feat-txt{order:2}
-.feat h3{font-size:24px;margin:0 0 10px;letter-spacing:-.01em}
-.feat p{color:var(--muted);margin:0 0 14px}
-.feat ul{margin:0;padding-left:18px;color:#b9cfcb;font-size:15.5px}
-.feat li{margin:4px 0}
-.mini{border:1px solid var(--line);border-radius:14px;background:var(--bg-2);padding:16px;font-family:var(--mono);font-size:13px;color:var(--muted)}
-.mini .row{display:flex;align-items:center;gap:10px;padding:7px 2px;border-bottom:1px dashed var(--line)}
-.mini .row:last-child{border-bottom:0}
-.mini .row b{color:var(--text);font-weight:600}
-.mini .tag{margin-left:auto;color:var(--teal)}
-.mini .tag.red{color:var(--red)}
-.mini .tag.amber{color:var(--amber)}
-.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
-.node{border:1px solid var(--line-strong);border-radius:10px;padding:8px 12px;background:rgba(45,212,191,.06);color:var(--text)}
-.node small{display:block;color:var(--dim);font-family:var(--sans);font-size:12px}
-.arrow{color:var(--teal)}
-.dots{display:flex;gap:6px;margin-top:10px}
-.dots i{width:8px;height:8px;border-radius:50%;background:var(--line-strong)}
-.dots i.on{background:var(--teal)}
-@media (max-width:860px){.feat,.feat:nth-child(even){grid-template-columns:1fr;gap:18px}.feat:nth-child(even) .feat-txt{order:0}}
-
-/* ---------- tabs ---------- */
-.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
-.tabbtn{font:inherit;font-size:15px;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:9px 16px;min-height:44px}
-.tabbtn:hover{color:var(--text);border-color:var(--line-strong)}
-.tabbtn[aria-selected="true"]{background:var(--teal);border-color:var(--teal);color:#04201d;font-weight:600}
-.panel{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.panel[hidden]{display:none}
-.card{border:1px solid var(--line);background:var(--bg-2);border-radius:14px;padding:18px}
-.card h4{margin:0 0 6px;font-size:16.5px;font-weight:650}
-.card p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.65}
-.card code{font-family:var(--mono);font-size:12.5px;color:var(--teal);background:rgba(45,212,191,.08);padding:1px 5px;border-radius:5px}
-@media (max-width:900px){.panel{grid-template-columns:repeat(2,1fr)}}
-@media (max-width:600px){.panel{grid-template-columns:1fr}}
-
-/* ---------- architecture ---------- */
-.arch{border:1px solid var(--line);border-radius:18px;background:var(--bg-2);padding:24px;display:grid;gap:10px}
-.arch-row{display:grid;gap:10px}
-.arch-label{font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
-.box{border:1px solid var(--line-strong);border-radius:12px;padding:12px 14px;background:var(--card);font-size:14.5px}
-.box small{display:block;color:var(--muted);font-size:12.5px;font-family:var(--mono)}
-.box.teal{border-color:rgba(45,212,191,.45);background:rgba(45,212,191,.07)}
-.box.amber{border-color:rgba(242,184,102,.4);background:rgba(242,184,102,.06)}
-.grid6{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-.grid6 .box{padding:10px;font-size:13.5px}
-.down{display:grid;place-items:center;color:var(--teal);font-size:13px;font-family:var(--mono);letter-spacing:.3em}
-.arch-side{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media (max-width:760px){.grid6{grid-template-columns:repeat(2,1fr)}.arch-side{grid-template-columns:1fr}}
-
-/* ---------- honesty ---------- */
-.honest{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.hcard{border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--bg-2)}
-.hcard h4{margin:0 0 10px;font-size:16px}
-.hcard.yes h4{color:var(--teal)}
-.hcard.no h4{color:var(--amber)}
-.hcard ul{margin:0;padding-left:18px;color:var(--muted);font-size:15px}
-.hcard li{margin:6px 0}
-@media (max-width:760px){.honest{grid-template-columns:1fr}}
-
-/* ---------- quickstart ---------- */
-.start{border:1px solid var(--line);border-radius:18px;background:var(--bg-2);overflow:hidden}
-.start-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:12px 14px 0;border-bottom:1px solid var(--line)}
-.start-tab{font:inherit;font-size:15px;cursor:pointer;border:0;background:transparent;color:var(--muted);padding:10px 14px;min-height:44px;border-bottom:2px solid transparent;margin-bottom:-1px}
-.start-tab:hover{color:var(--text)}
-.start-tab[aria-selected="true"]{color:var(--teal);border-bottom-color:var(--teal);font-weight:600}
-.start-body{position:relative}
-.code{display:none;margin:0;padding:20px 18px 22px;font-family:var(--mono);font-size:14px;line-height:1.75;color:#cfe3df;overflow-x:auto;white-space:pre}
-.code.on{display:block}
-.code .c{color:var(--dim)}
-.code .p{color:var(--teal)}
-.copy{position:absolute;right:12px;top:12px;font:inherit;font-family:var(--sans);font-size:13px;cursor:pointer;border:1px solid var(--line-strong);background:var(--bg);color:var(--muted);border-radius:8px;padding:7px 12px;min-height:36px}
-.copy:hover{color:var(--teal);border-color:var(--teal)}
-
-/* ---------- footer ---------- */
-footer{margin-top:90px;border-top:1px solid var(--line);padding:34px 0 46px;color:var(--muted);font-size:14.5px}
-.foot{display:flex;flex-wrap:wrap;gap:14px 30px;align-items:center}
-.foot a{text-decoration:none;color:var(--muted);border-bottom:1px solid transparent}
-.foot a:hover{color:var(--teal);border-bottom-color:var(--teal)}
-.foot .grow{margin-left:auto}
-@media (max-width:620px){.foot .grow{margin-left:0}}
-
-@media (prefers-reduced-motion:reduce){
-  html{scroll-behavior:auto}
-  *{transition:none!important;animation:none!important}
-}
-</style>
+<title>Server Panel — 开源自托管的 Linux 服务器管理面板</title>
+<meta name="description" content="Server Panel 是完全基于 Python 标准库实现的服务器管理面板：站点与证书、备份与恢复、Docker、软件商店、Web 终端、多机节点，以及可回滚的变更事务。Apache-2.0 开源。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Server Panel — 开源自托管的 Linux 服务器管理面板">
+<meta property="og:description" content="零第三方依赖，可回滚、可审批、可审计的服务器管理面板。v1.4.0 · Apache-2.0">
+<link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./assets/style.css">
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
 
-<header class="nav">
-  <div class="wrap nav-in">
-    <a class="brand" href="#top" aria-label="Server Panel 首页"><span class="mark">SP</span>Server Panel</a>
-    <nav class="nav-links" aria-label="页面导航">
-      <a href="#why">不一样的地方</a>
-      <a href="#features">能力地图</a>
-      <a href="#arch">架构</a>
-      <a href="#limits">边界</a>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="#top" aria-label="Server Panel">
+      <img src="./assets/favicon.svg" width="28" height="28" alt="">
+      <span>Server Panel</span>
+    </a>
+    <nav class="main-nav" aria-label="主导航">
+      <a href="#features">功能</a>
+      <a href="#principles">设计原则</a>
+      <a href="#architecture">架构</a>
       <a href="#start">快速开始</a>
+      <a href="#docs">文档</a>
     </nav>
-    <a class="nav-cta" href="https://github.com/ikkjz/server-panel" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+    <a class="header-cta" href="https://github.com/ikkjz/server-panel" target="_blank" rel="noopener">GitHub</a>
   </div>
 </header>
 
 <main id="main">
-  <a id="top"></a>
-  <section class="hero">
-    <div class="wrap hero-grid">
-      <div>
-        <span class="pill"><i></i>v1.4.0 · Apache-2.0 · Python 标准库</span>
-        <h1>服务器的每一次改动，<br>都要<em>能回滚</em>。</h1>
-        <p class="lead">Server Panel 是零第三方 Python 依赖的自研服务器管理面板：Python 标准库 + SQLite + 原生 JS，单进程启动。危险操作先快照、失败自动回滚，高风险操作要另一名管理员点头。</p>
-        <div class="btns">
-          <a class="btn primary" href="https://github.com/ikkjz/server-panel" target="_blank" rel="noopener">在 GitHub 上看源码 <span aria-hidden="true">↗</span></a>
-          <a class="btn ghost" href="#start">30 秒跑起来</a>
-        </div>
-        <ul class="facts">
-          <li>0 第三方依赖</li>
-          <li>一条命令启动</li>
-          <li>12 项真实 Ubuntu 22.04 验证</li>
-          <li>4 个 CI 作业全绿</li>
-        </ul>
+  <section class="hero" id="top">
+    <div class="container hero-inner">
+      <p class="eyebrow"><span class="dot"></span>v1.4.0 已发布 · Apache-2.0 许可证</p>
+      <h1>开源自托管的<br>Linux 服务器管理面板</h1>
+      <p class="lead">Server Panel 完全基于 Python 标准库实现，不依赖任何第三方运行时；提供站点与证书、备份与恢复、Docker、软件商店、Web 终端、多机节点等运维能力，并为每一次系统级变更记录可回滚的事务。</p>
+      <div class="hero-actions">
+        <a class="btn primary" href="https://github.com/ikkjz/server-panel" target="_blank" rel="noopener">查看源码</a>
+        <a class="btn" href="#start">快速开始</a>
+        <a class="btn text" href="https://github.com/ikkjz/server-panel/releases/latest" target="_blank" rel="noopener">下载 v1.4.0</a>
       </div>
-
-      <div class="tx" id="tx-demo" aria-label="变更事务演示">
-        <div class="tx-head">
-          <b>change_tx</b><span>#4821</span>
-          <span class="badge rolled" id="tx-badge">rolled_back · 已回滚</span>
-        </div>
-        <div class="tx-sub">
-          <span class="k">firewall_change</span>
-          <code>ufw allow 22/tcp</code>
-        </div>
-        <ol class="steps" id="tx-steps">
-          <li class="step" data-state="done"><span class="no">1</span><span class="t">快照<small>/etc/ufw/user.rules → tx/…/user.rules</small></span><span class="s">已保存</span></li>
-          <li class="step" data-state="done"><span class="no">2</span><span class="t">执行<small>ufw allow 22/tcp</small></span><span class="s">退出码 0</span></li>
-          <li class="step" data-state="fail"><span class="no">3</span><span class="t">校验<small>ufw show added → 规则未出现</small></span><span class="s">失败</span></li>
-          <li class="step" data-state="undo"><span class="no">4</span><span class="t">回滚<small>恢复 user.rules → ufw reload</small></span><span class="s">完成</span></li>
-        </ol>
-        <div class="tx-actions">
-          <button type="button" id="tx-fail">▶ 模拟一次失败</button>
-          <button type="button" id="tx-ok" class="warn">▶ 模拟一次成功</button>
-        </div>
-        <p class="tx-note">这不是截图：点一下，看它按真实顺序演一遍（快照 → 执行 → 校验 → 失败 → 逆序回滚）。</p>
-      </div>
+      <ul class="hero-meta">
+        <li>Python 3.10+</li>
+        <li>零第三方依赖</li>
+        <li>单进程部署</li>
+        <li>Docker / systemd</li>
+      </ul>
     </div>
   </section>
 
-  <section class="wrap" aria-label="数字">
-    <div class="stats">
-      <div class="stat"><b>0</b><span>第三方 Python 运行时依赖</span></div>
-      <div class="stat"><b>9</b><span>个版本的单元测试脚本</span></div>
-      <div class="stat"><b>12</b><span>项真实 Ubuntu 22.04 组件验证</span></div>
-      <div class="stat"><b>4</b><span>个 GitHub Actions 作业全绿</span></div>
+  <section class="shot-section" aria-label="界面预览">
+    <div class="container">
+      <figure class="shot">
+        <img src="./assets/dashboard.png" width="1440" height="600" alt="Server Panel 系统概览界面：CPU、内存、网络与运行时间卡片，以及实时趋势图" loading="lazy">
+      </figure>
+      <p class="caption">系统概览 —— 真实界面截图（1440 × 900 视口）</p>
     </div>
   </section>
 
-  <section class="sec" id="why">
-    <div class="wrap">
-      <p class="eyebrow">Why different</p>
-      <h2>三个不一样的地方</h2>
-      <p class="sec-intro">大多数面板把「改配置」当成一次性的按钮；Server Panel 把它当成一笔可以撤销的事务。这是整个产品的地基，其它能力都长在它上面。</p>
+  <section class="facts" aria-label="关键数据">
+    <div class="container facts-grid">
+      <div class="fact"><strong>0</strong><span>第三方 Python 运行时依赖</span></div>
+      <div class="fact"><strong>12</strong><span>项真实 Ubuntu 22.04 组件验证（CI）</span></div>
+      <div class="fact"><strong>9</strong><span>个版本的单元测试脚本与 HTTP 冒烟</span></div>
+      <div class="fact"><strong>4</strong><span>个 GitHub Actions 作业，全部通过</span></div>
+    </div>
+  </section>
 
-      <div class="feats">
-        <article class="feat">
-          <div class="feat-txt">
-            <h3>变更事务：失败就退回去</h3>
-            <p>防火墙、Nginx 站点、crontab、systemd、数据库备份与恢复，统一记入 <code>change_tx</code> 表：操作前快照 + 可序列化的撤销步骤，失败自动逆序回滚，已提交的事务也能一键手动回滚。</p>
-            <ul>
-              <li>撤销步骤是可序列化 JSON，面板重启后仍能回滚历史事务</li>
-              <li>回滚失败如实记录，不假装成功</li>
-              <li>每一笔事务都能在「变更事务」页看到快照、撤销步骤和结果</li>
-            </ul>
-          </div>
-          <div class="mini" aria-hidden="true">
-            <div class="row"><b>① snapshot</b><span class="tag">tx/user.rules</span></div>
-            <div class="row"><b>② apply</b><span class="tag">ufw allow 22/tcp</span></div>
-            <div class="row"><b>③ verify</b><span class="tag red">failed</span></div>
-            <div class="row"><b>④ rollback</b><span class="tag amber">rolling back…</span></div>
-            <div class="row"><b>= result</b><span class="tag red">rolled_back</span></div>
-          </div>
+  <section class="section" id="features">
+    <div class="container">
+      <p class="kicker">功能</p>
+      <h2>面板能做什么</h2>
+      <p class="section-lead">覆盖日常服务器运维的主要环节。每个模块都可以单独使用，也可以在同一套权限与审计体系下协同工作。</p>
+
+      <div class="grid-3">
+        <article class="card">
+          <h3>变更事务与回滚</h3>
+          <p>防火墙、Nginx、crontab、systemd 与数据库备份恢复统一记入事务：操作前保存快照与撤销步骤，失败自动逆序回滚，已提交的事务也可以手动回滚。</p>
         </article>
-
-        <article class="feat">
-          <div class="feat-txt">
-            <h3>审批流：另一名管理员点头才算数</h3>
-            <p>防火墙、systemd 服务、进程终止、文件恢复、数据库恢复默认走审批：申请人提交，另一名管理员批准后自动执行一次；可驳回、可撤回，策略与审批历史都在面板里。</p>
-            <ul>
-              <li>四眼原则：申请人不能批准自己的单子</li>
-              <li>审批请求通过 Webhook / IM / 邮件推给你</li>
-              <li>未命中的操作照常直接执行，不打扰日常</li>
-            </ul>
-          </div>
-          <div class="mini" aria-hidden="true">
-            <div class="flow">
-              <span class="node">申请人<small>submit</small></span>
-              <span class="arrow">→</span>
-              <span class="node">审批人<small>approve</small></span>
-              <span class="arrow">→</span>
-              <span class="node">自动执行一次<small>execute</small></span>
-            </div>
-            <div class="row" style="margin-top:8px"><b>status</b><span class="tag" style="margin-left:auto">approved</span></div>
-            <div class="row"><b>by</b><span class="tag" style="margin-left:auto">another admin</span></div>
-          </div>
+        <article class="card">
+          <h3>操作审批流</h3>
+          <p>高风险操作先提交申请，由另一名管理员批准后自动执行一次；支持驳回、撤回与策略配置，审批结果进入审计日志。</p>
         </article>
-
-        <article class="feat">
-          <div class="feat-txt">
-            <h3>可复现构建 + 真实 Ubuntu 验证</h3>
-            <p>同一份源码，在任意机器、任意时间打出的 zip 字节一致；CI 在真实 Ubuntu 22.04 上装好 nginx、cron、ufw、MariaDB、PostgreSQL、Redis、PHP-FPM、Docker，把面板的 12 条链路真的跑一遍。</p>
-            <ul>
-              <li>两次构建 SHA-256 一致，附 <code>BUILD_INFO.txt</code> 与 <code>SHA256SUMS</code></li>
-              <li><code>unit-ubuntu-latest</code> / <code>unit-windows-latest</code> 双矩阵</li>
-              <li>版本一致性校验：<code>VERSION</code> 是唯一来源，13 处标记自动核对</li>
-            </ul>
-          </div>
-          <div class="mini" aria-hidden="true">
-            <div class="row"><b>build #1</b><span class="tag">dd46139f…60890</span></div>
-            <div class="row"><b>build #2</b><span class="tag">dd46139f…60890</span></div>
-            <div class="row"><b>cmp</b><span class="tag">identical ✓</span></div>
-            <div class="row"><b>real env</b><span class="tag">12 pass · 0 skip</span></div>
-          </div>
+        <article class="card">
+          <h3>站点与 HTTPS</h3>
+          <p>Nginx 站点模板支持静态、PHP、反向代理、缓存、gzip、WebSocket 与限流；内置 ACME 客户端，支持 HTTP-01 与 DNS-01（通配符）自动续期。</p>
+        </article>
+        <article class="card">
+          <h3>备份与恢复</h3>
+          <p>文件与 SQLite 在线备份、AES-256 加密、密钥轮换、保留策略，以及目录或 S3 兼容的异地备份；支持 SQLite、MySQL、PostgreSQL 的自动恢复与失败回滚。</p>
+        </article>
+        <article class="card">
+          <h3>Docker 与 Compose</h3>
+          <p>容器、镜像与 Compose 项目的查看与操作：启停、重启、日志、拉取、清理；写操作纳入变更事务与审计。</p>
+        </article>
+        <article class="card">
+          <h3>软件商店</h3>
+          <p>内置常用运行环境的安装目录：Nginx、MariaDB、MySQL、PostgreSQL、Redis、PHP 多版本、Node.js、Docker、Certbot、Composer，基于 apt 后台任务执行。</p>
+        </article>
+        <article class="card">
+          <h3>Web 终端</h3>
+          <p>基于 RFC 6455 WebSocket 与 POSIX PTY 的交互式终端，前端支持 ANSI/VT100 子集；会话有并发上限与空闲超时，操作写入审计。</p>
+        </article>
+        <article class="card">
+          <h3>虚拟主机与多租户</h3>
+          <p>按用户隔离的虚拟主机：域名、根目录、PHP 版本、磁盘配额；<code>user</code> 角色只能访问自己的虚拟主机，写入与上传前校验配额。</p>
+        </article>
+        <article class="card">
+          <h3>监控与自愈</h3>
+          <p>CPU、内存、磁盘 IO、网络速率与负载采样入库并支持导出；看门狗探测 <code>/api/health</code>，按指数退避重启并在多次失败后熔断降级。</p>
         </article>
       </div>
     </div>
   </section>
 
-  <section class="sec" id="features">
-    <div class="wrap">
-      <p class="eyebrow">Feature map</p>
-      <h2>能力地图</h2>
-      <p class="sec-intro">从登录到回滚，从 Nginx 到 Docker —— 六个分组，点开看每一样具体做到了什么。</p>
+  <section class="section alt" id="principles">
+    <div class="container">
+      <p class="kicker">设计原则</p>
+      <h2>可回滚，可审批，可验证</h2>
+      <p class="section-lead">与通用面板相比，Server Panel 把“系统级变更是否可撤销”作为设计前提，而不是事后补救。</p>
 
-      <div class="tabs" role="tablist" aria-label="能力分组">
-        <button class="tabbtn" role="tab" aria-selected="true" aria-controls="tab-sec" id="t-sec" data-tab="sec">安全治理</button>
-        <button class="tabbtn" role="tab" aria-selected="false" aria-controls="tab-ops" id="t-ops" data-tab="ops" tabindex="-1">运维操作</button>
-        <button class="tabbtn" role="tab" aria-selected="false" aria-controls="tab-web" id="t-web" data-tab="web" tabindex="-1">网站与证书</button>
-        <button class="tabbtn" role="tab" aria-selected="false" aria-controls="tab-data" id="t-data" data-tab="data" tabindex="-1">数据与备份</button>
-        <button class="tabbtn" role="tab" aria-selected="false" aria-controls="tab-ext" id="t-ext" data-tab="ext" tabindex="-1">扩展与多机</button>
-        <button class="tabbtn" role="tab" aria-selected="false" aria-controls="tab-eng" id="t-eng" data-tab="eng" tabindex="-1">工程化</button>
-      </div>
-
-      <div class="panel" role="tabpanel" id="tab-sec" aria-labelledby="t-sec">
-        <div class="card"><h4>登录与会话</h4><p>PBKDF2 密码哈希、随机会话 Cookie、CSRF Token、登录失败锁定、审计日志。</p></div>
-        <div class="card"><h4>角色鉴权</h4><p><code>admin</code> / <code>operator</code> / <code>viewer</code> / <code>user</code> 四角色服务端鉴权，停用或改密后旧会话失效。</p></div>
-        <div class="card"><h4>TOTP 两步验证</h4><p>无第三方依赖的 TOTP，登录强制校验。</p></div>
-        <div class="card"><h4>审批流</h4><p>高风险操作先申请、另一名管理员批准后自动执行一次；驳回、撤回、策略配置。</p></div>
-        <div class="card"><h4>IP 白名单</h4><p>环境引导名单 + 面板名单，支持单 IP 与 CIDR；启用时校验当前访问 IP，防止把自己锁在外面。</p></div>
-        <div class="card"><h4>审计与导出</h4><p>登录、写操作、回滚、审批全部落审计表，支持 CSV 导出。</p></div>
-      </div>
-
-      <div class="panel" role="tabpanel" id="tab-ops" aria-labelledby="t-ops" hidden>
-        <div class="card"><h4>系统概览</h4><p>CPU / 内存 / 磁盘挂载、inode、IO 速率 / 网络速率 / 负载；采样入 SQLite，可查历史并导出 CSV。</p></div>
-        <div class="card"><h4>文件管理</h4><p>浏览、编辑、上传下载、移动复制、chmod、zip/tar 压缩解压、回收站恢复；默认锁在文件根目录内。</p></div>
-        <div class="card"><h4>命令执行</h4><p>单条 shell 命令并返回 stdout / stderr / 退出码；默认拒绝高危命令，sudo 走白名单。</p></div>
-        <div class="card"><h4>systemd 服务</h4><p>状态、启停、重启、reload、enable / disable、最近日志、进程列表与受控终止。</p></div>
-        <div class="card"><h4>计划任务</h4><p>crontab 增删查 + 内置 5 段 cron 调度：时区、启动补偿、持久化锁、心跳回收、超时重试。</p></div>
-        <div class="card"><h4>看门狗与自愈</h4><p><code>/api/health</code> 探测，指数退避、熔断降级、systemd timer 或 cron 回退、OOM 保护。</p></div>
-      </div>
-
-      <div class="panel" role="tabpanel" id="tab-web" aria-labelledby="t-web" hidden>
-        <div class="card"><h4>Nginx 站点模板</h4><p>static / php / proxy 三种站点，PHP 版本（php-fpm socket）、反代缓存、gzip、WebSocket 升级头、限流、HSTS 与 80→443。</p></div>
-        <div class="card"><h4>配置编辑与回滚</h4><p>diff 预览、保存前备份、<code>nginx -t</code> 校验、失败自动恢复、指定备份回滚。</p></div>
-        <div class="card"><h4>ACME 自动证书</h4><p>RFC 8555 客户端：HTTP-01 与 DNS-01（通配符），hook 命令或手动两步；到期前 30 天自动续期并重载 nginx。</p></div>
-        <div class="card"><h4>自签与导入</h4><p>openssl 自签（缺失回退本机 cryptography）、PEM 导入并与私钥匹配校验、到期检查与告警。</p></div>
-        <div class="card"><h4>虚拟主机 / 多租户</h4><p>归属用户、域名、根目录、PHP 版本、磁盘配额；<code>user</code> 角色只能看到自己的虚拟主机。</p></div>
-        <div class="card"><h4>磁盘配额强制</h4><p>写入 / 上传前校验配额（超额 403），每小时巡检，超额自动暂停虚拟主机并告警。</p></div>
-      </div>
-
-      <div class="panel" role="tabpanel" id="tab-data" aria-labelledby="t-data" hidden>
-        <div class="card"><h4>备份与保留</h4><p>tar.gz 与 SQLite 在线一致性备份、SHA256 校验、份数 + 天数 + 周 / 月保留策略。</p></div>
-        <div class="card"><h4>加密与密钥轮换</h4><p>AES-256-CBC / PBKDF2 加密备份，支持多密钥密钥环与轮换。</p></div>
-        <div class="card"><h4>加密异地备份</h4><p>挂载目录或 S3 兼容对象存储（纯标准库 SigV4），上传可选加密副本并核对 sha256。</p></div>
-        <div class="card"><h4>在线自动恢复</h4><p>SQLite 面板库在线替换恢复（快照 → 覆盖 → integrity_check，失败回滚）；MySQL / PostgreSQL 自动恢复并在校验失败时回滚。</p></div>
-        <div class="card"><h4>数据库管理</h4><p>MySQL / PostgreSQL / Redis 状态、连接测试、备份入口与人工恢复计划；密码只走子进程环境变量，不落库。</p></div>
-        <div class="card"><h4>通知通道</h4><p>通用 Webhook（HMAC 签名 / 重试 / 去重）+ 钉钉、企业微信、飞书、Slack、Telegram + SMTP 邮件。</p></div>
-      </div>
-
-      <div class="panel" role="tabpanel" id="tab-ext" aria-labelledby="t-ext" hidden>
-        <div class="card"><h4>Docker / Compose</h4><p>容器列表、启停、重启、暂停、删除、日志；镜像列表 / 拉取 / 删除 / 清理；Compose 项目 up / down / ps / logs。</p></div>
-        <div class="card"><h4>软件商店</h4><p>内置目录：Nginx、MariaDB、MySQL、PostgreSQL、Redis、PHP 多版本、Node.js、Docker、Certbot、Composer；apt 后台任务 + 日志。</p></div>
-        <div class="card"><h4>Web 终端</h4><p>纯标准库 RFC 6455 WebSocket + POSIX PTY；前端 ANSI/VT100 子集屏幕缓冲，按键直发。</p></div>
-        <div class="card"><h4>多机节点</h4><p>agent 或 ssh 两种模式；节点测试、单节点执行、批量执行。</p></div>
-        <div class="card"><h4>面板在线升级</h4><p>查 GitHub Release → 比版本 → 校验 <code>.sha256</code> 与 <code>VERSION</code> → 备份 → 覆盖 → 失败还原。</p></div>
-        <div class="card"><h4>一键安装</h4><p><code>scripts/install.sh</code>：/opt/server-panel + systemd 服务 + 看门狗定时器 + 健康检查；<code>uninstall.sh</code> 与 <code>rollback.sh</code>。</p></div>
-      </div>
-
-      <div class="panel" role="tabpanel" id="tab-eng" aria-labelledby="t-eng" hidden>
-        <div class="card"><h4>GitHub Actions</h4><p>Linux / Windows 双矩阵单元测试 + ubuntu-22.04 真实组件作业 + Docker 构建与健康检查，全部通过。</p></div>
-        <div class="card"><h4>真实环境验证脚本</h4><p><code>scripts/verify_real_env.py</code>：nginx、cert、cron、systemd、ufw、mysql、postgresql、redis、docker、store、php、quota 共 12 项。</p></div>
-        <div class="card"><h4>可复现打包</h4><p><code>scripts/package_release.py</code>：条目排序、固定 mtime 与权限，两次构建字节一致。</p></div>
-        <div class="card"><h4>校验和与版本校验</h4><p><code>SHA256SUMS</code> 覆盖全部源码文件；<code>verify_version.py</code> 核对 13 处版本标记与许可证信息。</p></div>
-        <div class="card"><h4>发布流水线</h4><p>推送 <code>v*</code> tag → 校验 → 打包 → GitHub Release（zip、.sha256、BUILD_INFO、SHA256SUMS）。</p></div>
-        <div class="card"><h4>容器与部署</h4><p>Dockerfile（python:3.12-slim、非 root、/data 卷、HEALTHCHECK）、docker-compose、systemd 单元。</p></div>
+      <div class="principles">
+        <div class="principle">
+          <span class="num">01</span>
+          <h3>可回滚</h3>
+          <p>每个系统级操作先快照再执行。校验失败时自动逆序撤销，已提交的事务保留撤销步骤，可在“变更事务”页面手动回滚。撤销步骤是可序列化的 JSON，面板重启后依然有效。</p>
+        </div>
+        <div class="principle">
+          <span class="num">02</span>
+          <h3>可审批</h3>
+          <p>四眼原则：申请人不能批准自己的申请。防火墙、systemd、进程终止、文件恢复与数据库恢复默认走审批，审批请求通过 Webhook、IM 或邮件通知。</p>
+        </div>
+        <div class="principle">
+          <span class="num">03</span>
+          <h3>可验证</h3>
+          <p>CI 在真实 Ubuntu 22.04 上安装 nginx、cron、ufw、MariaDB、PostgreSQL、Redis、PHP-FPM 与 Docker，运行 12 项组件验证；同一份源码两次打包字节一致。</p>
+        </div>
       </div>
     </div>
   </section>
 
-  <section class="sec" id="arch">
-    <div class="wrap">
-      <p class="eyebrow">Architecture</p>
+  <section class="section" id="architecture">
+    <div class="container">
+      <p class="kicker">架构</p>
       <h2>一个进程，三层结构</h2>
-      <p class="sec-intro">没有前端构建、没有外部 CDN、没有第三方包。浏览器拿到的就是几个静态文件；服务端是 Python 标准库写的 <code>api.py</code>。</p>
+      <p class="section-lead">浏览器端只有静态文件，服务端是 Python 标准库写的 <code>api.py</code>；没有前端构建流程，没有外部 CDN，也不需要安装任何第三方包。</p>
 
-      <div class="arch" aria-label="架构示意">
+      <div class="arch" role="img" aria-label="架构示意：浏览器 → api.py → 功能模块 → 变更事务 → 系统组件，旁挂 SQLite 与通知通道">
+        <div class="arch-row one"><div class="node primary">浏览器 · 原生 HTML / CSS / JS<small>无 npm 构建 · 无外部 CDN</small></div></div>
+        <div class="arch-arrow" aria-hidden="true">↓</div>
+        <div class="arch-row one"><div class="node">api.py · 会话 · CSRF · IP 白名单 · RBAC · 审批<small>ThreadingHTTPServer · 单进程</small></div></div>
+        <div class="arch-arrow" aria-hidden="true">↓</div>
         <div class="arch-row">
-          <div class="box teal">浏览器 · 原生 HTML / CSS / JS<small>无 npm 构建 · 无外部 CDN</small></div>
-        </div>
-        <div class="down" aria-hidden="true">↓</div>
-        <div class="arch-row">
-          <div class="box">api.py · 会话 · CSRF · IP 白名单 · RBAC · 审批<small>ThreadingHTTPServer，单进程</small></div>
-        </div>
-        <div class="down" aria-hidden="true">↓</div>
-        <div class="arch-row">
-          <div class="arch-label">模块</div>
-          <div class="grid6">
-            <div class="box">files<small>文件</small></div>
-            <div class="box">nginx_config<small>站点</small></div>
-            <div class="box">certs / acme<small>证书</small></div>
-            <div class="box">backups / offsite<small>备份</small></div>
-            <div class="box">docker_ops<small>容器</small></div>
-            <div class="box">store<small>软件商店</small></div>
-            <div class="box">hosts<small>虚拟主机</small></div>
-            <div class="box">nodes<small>多机</small></div>
-            <div class="box">webterm<small>终端</small></div>
-            <div class="box">updater<small>在线升级</small></div>
+          <div class="arch-label">功能模块</div>
+          <div class="modules">
+            <span>files</span><span>nginx_config</span><span>certs / acme</span><span>backups / offsite</span><span>docker_ops</span>
+            <span>store</span><span>hosts</span><span>nodes</span><span>webterm</span><span>updater</span>
           </div>
         </div>
-        <div class="down" aria-hidden="true">↓</div>
-        <div class="arch-row">
-          <div class="box amber">change_tx · 快照 → 执行 → 校验 → 失败逆序回滚<small>可手动回滚已提交事务</small></div>
-        </div>
-        <div class="down" aria-hidden="true">↓</div>
-        <div class="arch-row">
-          <div class="box">nginx · ufw · cron · systemd · mysql · postgresql · redis · docker<small>只调用系统命令，不打包任何二进制</small></div>
-        </div>
-        <div class="arch-side">
-          <div class="box">SQLite<small>panel.db：用户 / 会话 / 审计 / 事务 / 备份 / 审批</small></div>
-          <div class="box">通知<small>Webhook / IM / SMTP</small></div>
+        <div class="arch-arrow" aria-hidden="true">↓</div>
+        <div class="arch-row one"><div class="node accent">change_tx · 快照 → 执行 → 校验 → 失败逆序回滚<small>可手动回滚已提交事务</small></div></div>
+        <div class="arch-arrow" aria-hidden="true">↓</div>
+        <div class="arch-row one"><div class="node">nginx · ufw · cron · systemd · mysql · postgresql · redis · docker<small>仅调用系统命令，不随包分发任何二进制</small></div></div>
+        <div class="arch-row two">
+          <div class="node">SQLite<small>panel.db：用户 / 会话 / 审计 / 事务 / 备份 / 审批</small></div>
+          <div class="node">通知<small>Webhook / IM / SMTP</small></div>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="sec" id="limits">
-    <div class="wrap">
-      <p class="eyebrow">Honest limits</p>
-      <h2>把边界也写清楚</h2>
-      <p class="sec-intro">不宣称「宝塔 1:1」。下面是它现在<strong>做到了什么</strong>，以及<strong>还没做到什么</strong>——文档里也是这么写的。</p>
+  <section class="section alt" id="start">
+    <div class="container">
+      <p class="kicker">快速开始</p>
+      <h2>部署方式</h2>
+      <p class="section-lead">需要 Python 3.10 或更高版本。首次启动会创建管理员 <code>admin</code>，密码取自 <code>PANEL_ADMIN_PASSWORD</code>；未设置时随机生成，并写入 <code>data/INITIAL_PASSWORD.txt</code>。</p>
 
-      <div class="honest">
-        <div class="hcard yes">
-          <h4>已经做到并验证</h4>
-          <ul>
-            <li>12 项真实 Ubuntu 22.04 组件链路在 CI 跑通（0 skip）</li>
-            <li>Linux / Windows 双平台单元测试 + HTTP 冒烟全绿</li>
-            <li>同一源码两次打包字节一致，zip 校验和与本地构建一致</li>
-            <li>发布流水线：tag → 校验 → 打包 → GitHub Release</li>
-            <li>ACME HTTP-01 与 DNS-01（通配符）协议流程，用本地 ACME 服务验证</li>
-          </ul>
+      <div class="codebox">
+        <div class="code-tabs" role="tablist" aria-label="部署方式">
+          <button class="code-tab" role="tab" id="ct-local" aria-controls="panel-local" aria-selected="true" data-target="local">本地运行</button>
+          <button class="code-tab" role="tab" id="ct-docker" aria-controls="panel-docker" aria-selected="false" data-target="docker" tabindex="-1">Docker</button>
+          <button class="code-tab" role="tab" id="ct-install" aria-controls="panel-install" aria-selected="false" data-target="install" tabindex="-1">一键安装</button>
+          <button class="code-tab" role="tab" id="ct-update" aria-controls="panel-update" aria-selected="false" data-target="update" tabindex="-1">更新</button>
         </div>
-        <div class="hcard no">
-          <h4>还没做到（如实标注）</h4>
-          <ul>
-            <li>ACME 真机签发（Let's Encrypt）需要公网域名，未在 CI 跑</li>
-            <li>Web 终端是 VT100 子集：vim / top 基本可用，极少数全屏 TUI 可能不对</li>
-            <li>配额是面板级强制（写入前校验 + 巡检暂停），不是文件系统 quota / cgroup</li>
-            <li>软件商店只接了 apt 与 NodeSource 源</li>
-            <li>没有手机 App、没有应用商店生态、没有集群编排；未在生产服务器上部署</li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="sec" id="start">
-    <div class="wrap">
-      <p class="eyebrow">Quick start</p>
-      <h2>30 秒跑起来</h2>
-      <p class="sec-intro">需要 Python 3.10+。首次启动会创建管理员 <code>admin</code>，密码取 <code>PANEL_ADMIN_PASSWORD</code>，未设置则随机生成并写入 <code>data/INITIAL_PASSWORD.txt</code>。</p>
-
-      <div class="start">
-        <div class="start-tabs" role="tablist" aria-label="启动方式">
-          <button class="start-tab" role="tab" aria-selected="true" aria-controls="code-local" id="st-local" data-start="local">本地直接跑</button>
-          <button class="start-tab" role="tab" aria-selected="false" aria-controls="code-docker" id="st-docker" data-start="docker" tabindex="-1">Docker</button>
-          <button class="start-tab" role="tab" aria-selected="false" aria-controls="code-install" id="st-install" data-start="install" tabindex="-1">一键安装（Ubuntu）</button>
-          <button class="start-tab" role="tab" aria-selected="false" aria-controls="code-update" id="st-update" data-start="update" tabindex="-1">更新</button>
-        </div>
-        <div class="start-body">
+        <div class="code-body">
           <button class="copy" type="button" id="copy-btn">复制</button>
-          <pre class="code on" id="code-local"><code><span class="c"># 下载 v1.4.0 源码包并进入目录</span>
-cd server-panel
+          <pre class="code on" id="panel-local" role="tabpanel" aria-labelledby="ct-local"><code><span class="c"># 获取源码后进入目录</span>
 python3 run.py
-<span class="c"># → http://127.0.0.1:8787</span></pre>
-          <pre class="code" id="code-docker"><code>docker build -t server-panel:1.4.0 .
+<span class="c"># 默认监听 http://127.0.0.1:8787</span></pre>
+          <pre class="code" id="panel-docker" role="tabpanel" aria-labelledby="ct-docker" hidden><code>docker build -t server-panel:1.4.0 .
 docker run -d --name server-panel -p 127.0.0.1:8787:8787 \
-  -e PANEL_ADMIN_PASSWORD='change-me-strong' \
+  -e PANEL_ADMIN_PASSWORD='change-me' \
   -v panel-data:/data server-panel:1.4.0
 <span class="c"># 或 docker compose up -d --build</span></pre>
-          <pre class="code" id="code-install"><code>sudo ./scripts/install.sh
-<span class="c"># 安装到 /opt/server-panel + /etc/server-panel/env</span>
-<span class="c"># 带 systemd 服务与看门狗定时器，跑完做健康检查</span>
-<span class="c"># 初始密码在 /etc/server-panel/env 的 PANEL_ADMIN_PASSWORD</span></pre>
-          <pre class="code" id="code-update"><code><span class="c"># 方式一：面板里「在线升级」页，一键检查并应用 GitHub Release</span>
-<span class="c"># 方式二：拉新 tag 后重新解压，再重启服务</span>
-git -C /opt/server-panel/current pull --ff-only &amp;&amp; systemctl restart server-panel</pre>
+          <pre class="code" id="panel-install" role="tabpanel" aria-labelledby="ct-install" hidden><code>sudo ./scripts/install.sh
+<span class="c"># 安装到 /opt/server-panel，配置写入 /etc/server-panel/env</span>
+<span class="c"># 同时安装 systemd 服务与看门狗定时器，并执行健康检查</span></pre>
+          <pre class="code" id="panel-update" role="tabpanel" aria-labelledby="ct-update" hidden><code><span class="c"># 面板内「在线升级」：检查 GitHub Release，校验 SHA-256 后应用</span>
+<span class="c"># 或手动更新</span>
+git -C /opt/server-panel/current pull --ff-only
+sudo systemctl restart server-panel</pre>
         </div>
       </div>
+      <p class="note">默认仅监听 <code>127.0.0.1:8787</code>。如需对外访问，建议在前置反向代理终止 TLS，并配置 IP 白名单与强密码。</p>
+    </div>
+  </section>
+
+  <section class="section" id="docs">
+    <div class="container">
+      <p class="kicker">文档与资源</p>
+      <h2>文档</h2>
+      <div class="docs-grid">
+        <a class="doc" href="https://github.com/ikkjz/server-panel/blob/main/README.md" target="_blank" rel="noopener">
+          <h3>README</h3><p>功能总览、环境变量、目录结构与安全边界</p>
+        </a>
+        <a class="doc" href="https://github.com/ikkjz/server-panel/blob/main/docs/DEPLOY.md" target="_blank" rel="noopener">
+          <h3>部署说明</h3><p>systemd、Docker、备份策略与回滚步骤</p>
+        </a>
+        <a class="doc" href="https://github.com/ikkjz/server-panel/blob/main/docs/TEST_REPORT.md" target="_blank" rel="noopener">
+          <h3>测试报告</h3><p>本地测试与 GitHub Actions 实测结果</p>
+        </a>
+        <a class="doc" href="https://github.com/ikkjz/server-panel/blob/main/docs/CHANGELOG.md" target="_blank" rel="noopener">
+          <h3>更新日志</h3><p>各版本变更记录</p>
+        </a>
+        <a class="doc" href="https://github.com/ikkjz/server-panel/blob/main/docs/FEATURE_MATRIX.md" target="_blank" rel="noopener">
+          <h3>功能对照表</h3><p>与主流面板的能力对照及缺口说明</p>
+        </a>
+        <a class="doc" href="https://github.com/ikkjz/server-panel/releases" target="_blank" rel="noopener">
+          <h3>发布版本</h3><p>安装包、校验和与构建信息</p>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="limits">
+    <div class="container">
+      <p class="kicker">边界说明</p>
+      <h2>已知限制</h2>
+      <p class="section-lead">以下内容在文档中同样如实标注，不宣称完整替代商业面板。</p>
+      <ul class="limits">
+        <li><strong>ACME 真实签发</strong>需要公网域名与可访问的 webroot 或 DNS；CI 中以本地 ACME 服务验证协议流程，未对 Let's Encrypt 生产环境签发。</li>
+        <li><strong>Web 终端</strong>实现 ANSI/VT100 子集，常见命令可用，少数全屏交互程序可能显示异常。</li>
+        <li><strong>磁盘配额</strong>为面板级强制（写入 / 上传前校验，每小时巡检并自动暂停），不是文件系统 quota 或 cgroup 级限制。</li>
+        <li><strong>软件商店</strong>基于 apt，第三方源仅接入 NodeSource。</li>
+        <li><strong>未提供</strong>手机 App、应用商店生态与集群编排；未在用户生产环境部署。</li>
+      </ul>
     </div>
   </section>
 </main>
 
-<footer>
-  <div class="wrap foot">
-    <span>Server Panel v1.4.0 · Apache-2.0</span>
-    <a href="https://github.com/ikkjz/server-panel" target="_blank" rel="noopener">github.com/ikkjz/server-panel</a>
-    <a href="https://github.com/ikkjz/server-panel/releases/tag/v1.4.0" target="_blank" rel="noopener">Release v1.4.0</a>
-    <span class="grow">本站独立部署，不在面板源码包内。</span>
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href="#top"><img src="./assets/favicon.svg" width="24" height="24" alt=""><span>Server Panel</span></a>
+      <p>开源自托管的 Linux 服务器管理面板。Apache-2.0 许可证。</p>
+    </div>
+    <div>
+      <h4>项目</h4>
+      <ul>
+        <li><a href="https://github.com/ikkjz/server-panel" target="_blank" rel="noopener">GitHub 仓库</a></li>
+        <li><a href="https://github.com/ikkjz/server-panel/releases" target="_blank" rel="noopener">发布版本</a></li>
+        <li><a href="https://github.com/ikkjz/server-panel/issues" target="_blank" rel="noopener">问题反馈</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>文档</h4>
+      <ul>
+        <li><a href="https://github.com/ikkjz/server-panel/blob/main/README.md" target="_blank" rel="noopener">README</a></li>
+        <li><a href="https://github.com/ikkjz/server-panel/blob/main/docs/DEPLOY.md" target="_blank" rel="noopener">部署说明</a></li>
+        <li><a href="https://github.com/ikkjz/server-panel/blob/main/docs/TEST_REPORT.md" target="_blank" rel="noopener">测试报告</a></li>
+        <li><a href="https://github.com/ikkjz/server-panel/blob/main/docs/CHANGELOG.md" target="_blank" rel="noopener">更新日志</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>许可</h4>
+      <ul>
+        <li><a href="https://github.com/ikkjz/server-panel/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0 全文</a></li>
+        <li><a href="https://github.com/ikkjz/server-panel/blob/main/NOTICE" target="_blank" rel="noopener">第三方组件声明</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>© 2026 Server Panel contributors</span>
+    <span>本网站独立部署，不在面板源码包内。</span>
   </div>
 </footer>
 
-<script>
-(function () {
-  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  /* ---------- 变更事务演示 ---------- */
-  var steps = Array.prototype.slice.call(document.querySelectorAll('#tx-steps .step'));
-  var badge = document.getElementById('tx-badge');
-  var btnFail = document.getElementById('tx-fail');
-  var btnOk = document.getElementById('tx-ok');
-  var busy = false;
-
-  function setBadge(text, cls) {
-    badge.textContent = text;
-    badge.className = 'badge ' + (cls || '');
-  }
-  function setStep(i, state) { if (steps[i]) steps[i].setAttribute('data-state', state); }
-  function resetSteps() {
-    setStep(0, 'skip'); setStep(1, 'skip'); setStep(2, 'skip'); setStep(3, 'skip');
-    setBadge('running · 执行中', '');
-  }
-
-  async function runTx(ok) {
-    if (busy) return;
-    busy = true; btnFail.disabled = true; btnOk.disabled = true;
-    resetSteps();
-    var d = reduce ? 0 : 620;
-    for (var i = 0; i < 3; i++) {
-      setStep(i, 'run');
-      await sleep(d);
-      if (i < 2) setStep(i, 'done');
-      else setStep(i, ok ? 'done' : 'fail');
-    }
-    if (ok) {
-      setStep(3, 'skip');
-      setBadge('committed · 已提交', 'ok');
-    } else {
-      setStep(3, 'run');
-      await sleep(d);
-      setStep(3, 'undo');
-      setBadge('rolled_back · 已回滚', 'rolled');
-    }
-    busy = false; btnFail.disabled = false; btnOk.disabled = false;
-  }
-  if (btnFail && btnOk) {
-    btnFail.addEventListener('click', function () { runTx(false); });
-    btnOk.addEventListener('click', function () { runTx(true); });
-  }
-
-  /* ---------- 能力分组的标签页 ---------- */
-  var tbtns = Array.prototype.slice.call(document.querySelectorAll('.tabbtn'));
-  function selectTab(btn) {
-    tbtns.forEach(function (b) {
-      var on = b === btn;
-      b.setAttribute('aria-selected', on ? 'true' : 'false');
-      b.tabIndex = on ? 0 : -1;
-      var panel = document.getElementById(b.getAttribute('aria-controls'));
-      if (panel) panel.hidden = !on;
-    });
-  }
-  tbtns.forEach(function (b) {
-    b.addEventListener('click', function () { selectTab(b); });
-    b.addEventListener('keydown', function (e) {
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      e.preventDefault();
-      var i = tbtns.indexOf(b);
-      var next = tbtns[(i + (e.key === 'ArrowRight' ? 1 : tbtns.length - 1)) % tbtns.length];
-      selectTab(next); next.focus();
-    });
-  });
-
-  /* ---------- 快速开始的启动方式 ---------- */
-  var sbtns = Array.prototype.slice.call(document.querySelectorAll('.start-tab'));
-  var codes = Array.prototype.slice.call(document.querySelectorAll('.code'));
-  function selectStart(btn) {
-    sbtns.forEach(function (b) {
-      var on = b === btn;
-      b.setAttribute('aria-selected', on ? 'true' : 'false');
-      b.tabIndex = on ? 0 : -1;
-    });
-    codes.forEach(function (c) { c.classList.toggle('on', c.id === 'code-' + btn.getAttribute('data-start')); });
-  }
-  sbtns.forEach(function (b) {
-    b.addEventListener('click', function () { selectStart(b); });
-    b.addEventListener('keydown', function (e) {
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      e.preventDefault();
-      var i = sbtns.indexOf(b);
-      var next = sbtns[(i + (e.key === 'ArrowRight' ? 1 : sbtns.length - 1)) % sbtns.length];
-      selectStart(next); next.focus();
-    });
-  });
-
-  /* ---------- 复制代码 ---------- */
-  var copyBtn = document.getElementById('copy-btn');
-  if (copyBtn) {
-    copyBtn.addEventListener('click', function () {
-      var visible = document.querySelector('.code.on');
-      if (!visible) return;
-      var text = visible.innerText;
-      var done = function () {
-        copyBtn.textContent = '已复制 ✓';
-        setTimeout(function () { copyBtn.textContent = '复制'; }, 1600);
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(done, function () { fallback(text, done); });
-      } else {
-        fallback(text, done);
-      }
-    });
-  }
-  function fallback(text, done) {
-    var ta = document.createElement('textarea');
-    ta.value = text; ta.setAttribute('readonly', '');
-    ta.style.position = 'fixed'; ta.style.left = '-999px';
-    document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); done(); } catch (e) {}
-    document.body.removeChild(ta);
-  }
-
-  /* ---------- 导航高亮 ---------- */
-  if ('IntersectionObserver' in window) {
-    var links = Array.prototype.slice.call(document.querySelectorAll('.nav-links a'));
-    var map = {};
-    links.forEach(function (a) { map[a.getAttribute('href').slice(1)] = a; });
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (!en.isIntersecting) return;
-        links.forEach(function (a) { a.classList.remove('active'); });
-        if (map[en.target.id]) map[en.target.id].classList.add('active');
-      });
-    }, { rootMargin: '-45% 0px -50% 0px' });
-    Object.keys(map).forEach(function (id) {
-      var el = document.getElementById(id);
-      if (el) io.observe(el);
-    });
-  }
-})();
-</script>
+<script src="./assets/app.js"></script>
 </body>
 </html>
