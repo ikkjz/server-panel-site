@@ -23,6 +23,7 @@
     <nav class="main-nav" aria-label="主导航">
       <a href="#features">功能</a>
       <a href="#principles">设计原则</a>
+      <a href="#compare">对比</a>
       <a href="#architecture">架构</a>
       <a href="#start">快速开始</a>
       <a href="#docs">文档</a>
@@ -139,6 +140,55 @@
           <p>CI 在真实 Ubuntu 22.04 上安装 nginx、cron、ufw、MariaDB、PostgreSQL、Redis、PHP-FPM 与 Docker，运行 12 项组件验证；同一份源码两次打包字节一致。</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="compare">
+    <div class="container">
+      <p class="kicker">对比</p>
+      <h2>与主流面板对比</h2>
+      <p class="section-lead">Server Panel 不宣称完整替代商业面板。它的差异化在安全治理：变更可回滚、操作需审批、结果可复现验证。下表按主路径逐项对照。</p>
+
+      <div class="cmp-wrap" role="region" aria-label="功能对比表，可横向滚动" tabindex="0">
+        <table class="cmp">
+          <thead>
+            <tr>
+              <th scope="col">能力</th>
+              <th scope="col" class="ours">Server Panel</th>
+              <th scope="col">宝塔面板</th>
+              <th scope="col">1Panel</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="group"><th colspan="4" scope="colgroup">安全与可审计</th></tr>
+            <tr><th scope="row">多角色权限（RBAC）</th><td class="ours"><span class="mark yes" title="支持">●</span></td><td><span class="mark yes">●</span></td><td><span class="mark yes">●</span></td></tr>
+            <tr><th scope="row">TOTP 两步验证</th><td class="ours"><span class="mark yes">●</span></td><td><span class="mark yes">●</span></td><td><span class="mark yes">●</span></td></tr>
+            <tr><th scope="row">IP 白名单</th><td class="ours"><span class="mark yes">●</span></td><td><span class="mark yes">●</span></td><td><span class="mark yes">●</span></td></tr>
+            <tr><th scope="row">操作审批流（四眼原则）</th><td class="ours"><span class="mark yes">●</span></td><td><span class="mark no">○</span></td><td><span class="mark no">○</span></td></tr>
+            <tr><th scope="row">变更事务与自动回滚</th><td class="ours"><span class="mark yes">●</span></td><td><span class="mark no">○</span></td><td><span class="mark no">○</span></td></tr>
+
+            <tr class="group"><th colspan="4" scope="colgroup">运维能力</th></tr>
+            <tr><th scope="row">站点与 Nginx 配置</th><td class="ours"><span class="mark part">◐</span></td><td><span class="mark yes">●</span></td><td><span class="mark yes">●</span></td></tr>
+            <tr><th scope="row">HTTPS / ACME 自动证书</th><td class="ours"><span class="mark yes">●</span></td><td><span class="mark yes">●</span></td><td><span class="mark yes">●</span></td></tr>
+            <tr><th scope="row">数据库管理（建库 / 账号 / SQL）</th><td class="ours"><span class="mark part">◐</span></td><td><span class="mark yes">●</span></td><td><span class="mark yes">●</span></td></tr>
+            <tr><th scope="row">计划任务</th><td class="ours"><span class="mark part">◐</span></td><td><span class="mark yes">●</span></td><td><span class="mark yes">●</span></td></tr>
+            <tr><th scope="row">防火墙</th><td class="ours"><span class="mark part">◐</span></td><td><span class="mark yes">●</span></td><td><span class="mark yes">●</span></td></tr>
+            <tr><th scope="row">备份、加密与异地存储</th><td class="ours"><span class="mark yes">●</span></td><td><span class="mark yes">●</span></td><td><span class="mark yes">●</span></td></tr>
+            <tr><th scope="row">Docker / Compose</th><td class="ours"><span class="mark part">◐</span></td><td><span class="mark yes">●</span></td><td><span class="mark yes">●</span></td></tr>
+            <tr><th scope="row">软件商店 / 一键安装</th><td class="ours"><span class="mark part">◐</span></td><td><span class="mark yes">●</span></td><td><span class="mark yes">●</span></td></tr>
+            <tr><th scope="row">Web 终端</th><td class="ours"><span class="mark part">◐</span></td><td><span class="mark yes">●</span></td><td><span class="mark yes">●</span></td></tr>
+            <tr><th scope="row">多机节点</th><td class="ours"><span class="mark part">◐</span></td><td><span class="mark yes">●</span></td><td><span class="mark yes">●</span></td></tr>
+            <tr><th scope="row">虚拟主机 / 多租户隔离</th><td class="ours"><span class="mark part">◐</span></td><td><span class="mark yes">●</span></td><td><span class="mark yes">●</span></td></tr>
+
+            <tr class="group"><th colspan="4" scope="colgroup">工程化</th></tr>
+            <tr><th scope="row">开源许可</th><td class="ours">Apache-2.0</td><td>闭源</td><td>开源</td></tr>
+            <tr><th scope="row">可复现构建</th><td class="ours"><span class="mark yes">●</span></td><td><span class="mark no">○</span></td><td><span class="mark no">○</span></td></tr>
+            <tr><th scope="row">真实环境 CI 验证</th><td class="ours"><span class="mark yes">●</span></td><td><span class="mark no">○</span></td><td><span class="mark no">○</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="cmp-legend"><span class="mark yes">●</span> 支持　<span class="mark part">◐</span> 部分支持（缺口见仓库 <code>docs/FEATURE_MATRIX.md</code>）　<span class="mark no">○</span> 公开资料未见</p>
+      <p class="note">对照基于各项目 2026 年 12 月的公开文档与产品页，仅比较主路径，不含商业版、插件或第三方扩展能力。各产品功能会持续变化，以官方文档为准。</p>
     </div>
   </section>
 
